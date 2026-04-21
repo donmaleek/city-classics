@@ -1,26 +1,316 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --paper: #e9edf3;
+  --surface: #ffffff;
+  --surface-alt: #eef4ff;
+  --ink: #111827;
+  --muted: #4b5563;
+  --line: #d1d5db;
+  --accent: #2563eb;
+  --navy-900: #0f172a;
+  --navy-800: #1e293b;
+  --market-accent: #fbbf24;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, serif;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Avenir Next", "Segoe UI", "Trebuchet MS", sans-serif;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.brand-mark-frame {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: transparent;
+}
+
+.brand-mark-image {
+  object-fit: contain;
+  object-position: center center;
+}
+
+/* ── Navbar shell ─────────────────────────────────── */
+.navbar-shell {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  color: #fff;
+  background: rgba(9, 12, 26, 0.88);
+  backdrop-filter: blur(22px) saturate(170%);
+  border-bottom: 1px solid rgba(201, 162, 39, 0.14);
+  transition: background 0.35s ease, box-shadow 0.35s ease;
+}
+
+.navbar-shell--scrolled {
+  background: rgba(7, 10, 20, 0.97);
+  box-shadow: 0 6px 48px rgba(0, 0, 0, 0.55), 0 1px 0 rgba(201, 162, 39, 0.22);
+}
+
+/* Gold shimmer line along bottom edge */
+.navbar-gold-line {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 162, 39, 0.55) 25%,
+    rgba(212, 175, 55, 0.9) 50%,
+    rgba(201, 162, 39, 0.55) 75%,
+    transparent 100%
+  );
+}
+
+/* Brand label stack beside logo */
+.navbar-brand-label {
+  line-height: 1;
+}
+
+.navbar-brand-name {
+  font-family: "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.92);
+  white-space: nowrap;
+}
+
+.navbar-brand-sub {
+  margin-top: 0.3rem;
+  font-family: "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  font-size: 0.55rem;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: rgba(201, 162, 39, 0.75);
+  white-space: nowrap;
+}
+
+/* ── Desktop nav links ────────────────────────────── */
+.navbar-link {
+  font-family: "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  font-size: 0.67rem;
+  letter-spacing: 0.17em;
+  text-transform: uppercase;
+  color: rgba(220, 228, 240, 0.78);
+  padding: 0.5rem 1rem;
+  border-radius: 9999px;
+  border: 1px solid transparent;
+  transition: all 0.25s ease;
+}
+
+.navbar-link:hover {
+  color: #fff;
+  background: rgba(201, 162, 39, 0.09);
+  border-color: rgba(201, 162, 39, 0.22);
+}
+
+.navbar-link-active {
+  color: #c9a227;
+  background: rgba(201, 162, 39, 0.11);
+  border-color: rgba(201, 162, 39, 0.28);
+}
+
+/* ── Cart button ──────────────────────────────────── */
+.navbar-cart-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 162, 39, 0.38);
+  background: rgba(201, 162, 39, 0.08);
+  color: rgba(201, 162, 39, 0.88);
+  transition: all 0.25s ease;
+}
+
+.navbar-cart-btn:hover {
+  background: rgba(201, 162, 39, 0.16);
+  border-color: rgba(201, 162, 39, 0.65);
+  color: #c9a227;
+}
+
+.navbar-cart-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  background: #c9a227;
+  color: #07090f;
+  font-size: 0.58rem;
+  font-weight: 700;
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+  letter-spacing: 0;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── Hamburger ────────────────────────────────────── */
+.navbar-hamburger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid rgba(201, 162, 39, 0.32);
+  background: rgba(201, 162, 39, 0.07);
+  color: rgba(201, 162, 39, 0.85);
+  transition: all 0.25s ease;
+}
+
+.navbar-hamburger:hover {
+  background: rgba(201, 162, 39, 0.14);
+  border-color: rgba(201, 162, 39, 0.55);
+}
+
+.navbar-bar {
+  display: block;
+  width: 16px;
+  height: 1.5px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.navbar-bar--top { transform: translateY(6.5px) rotate(45deg); }
+.navbar-bar--mid { opacity: 0; transform: scaleX(0); }
+.navbar-bar--bot { transform: translateY(-6.5px) rotate(-45deg); }
+
+/* ── Mobile drawer ────────────────────────────────── */
+.navbar-mobile-drawer {
+  border-top: 1px solid rgba(201, 162, 39, 0.12);
+  background: rgba(7, 10, 20, 0.98);
+  backdrop-filter: blur(20px);
+}
+
+.navbar-mobile-link {
+  display: block;
+  font-family: "Palatino Linotype", "Iowan Old Style", Georgia, serif;
+  font-size: 0.78rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: rgba(220, 228, 240, 0.82);
+  padding: 0.85rem 1rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: rgba(255, 255, 255, 0.025);
+  transition: all 0.2s ease;
+}
+
+.navbar-mobile-link:hover {
+  background: rgba(201, 162, 39, 0.08);
+  border-color: rgba(201, 162, 39, 0.22);
+  color: #fff;
+}
+
+.navbar-mobile-link-active {
+  border-color: rgba(201, 162, 39, 0.35);
+  background: rgba(201, 162, 39, 0.1);
+  color: #c9a227;
+}
+
+
+.hero-shell {
+  position: relative;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(135deg, #dbeafe 0%, #f8fafc 38%, #e0f2fe 100%);
+}
+
+.hero-aura {
+  pointer-events: none;
+  position: absolute;
+  height: 420px;
+  width: 420px;
+  border-radius: 9999px;
+  filter: blur(65px);
+  opacity: 0.4;
+}
+
+.hero-aura-left {
+  left: -120px;
+  top: -110px;
+  background: #60a5fa;
+}
+
+.hero-aura-right {
+  bottom: -120px;
+  right: -80px;
+  background: #fbbf24;
+}
+
+.chip {
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  padding: 0.45rem 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 0.72rem;
+  color: var(--ink);
+  transition: all 0.2s ease;
+}
+
+.chip:hover {
+  border-color: var(--ink);
+}
+
+.chip-active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+
+.field {
+  width: 100%;
+  border-radius: 0.7rem;
+  border: 1px solid var(--line);
+  background: #fdfaf5;
+  padding: 0.65rem 0.8rem;
+  color: var(--ink);
+}
+
+.field:focus {
+  outline: 2px solid #8f5d3633;
+  outline-offset: 1px;
+}
+
+.animate-rise {
+  animation: rise 0.7s ease both;
+}
+
+.animate-rise-delay {
+  animation: rise 0.95s ease both;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#d5c2a3"/>
+      <stop offset="1" stop-color="#ac8a5c"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g)"/>
+  <path d="M120 250L680 250L730 450L70 450Z" fill="#ffffff23"/>
+  <text x="70" y="830" font-family="Georgia" font-size="54" fill="#34220f">Brompton Trench</text>
+  <text x="70" y="890" font-family="Arial" font-size="28" fill="#4f3418">Water-resistant twill</text>
+</svg>

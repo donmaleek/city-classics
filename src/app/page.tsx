@@ -1,103 +1,116 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ProductCard } from "@/components/product-card";
+import { getFeaturedProducts } from "@/lib/products";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const featuredProducts = (await getFeaturedProducts()).slice(0, 6);
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm/6 text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-[family-name:var(--font-geist-mono)] font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <>
+      <section className="hero-shell">
+        <div className="hero-aura hero-aura-left" />
+        <div className="hero-aura hero-aura-right" />
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+        <div className="mx-auto grid w-full max-w-7xl gap-10 px-6 py-12 lg:grid-cols-[1.25fr_0.75fr] lg:py-16">
+          <div className="animate-rise space-y-7">
+            <p className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-semibold uppercase tracking-[0.2em] text-slate-700 shadow-sm">
+              Men Classic Essentials
+            </p>
+            <h1 className="max-w-3xl font-serif text-4xl leading-tight text-[var(--ink)] sm:text-5xl lg:text-6xl">
+              Everyday Value on Premium Classic Menswear
+            </h1>
+            <p className="max-w-2xl text-base leading-relaxed text-[var(--muted)] sm:text-lg">
+              Discover tailored suits, refined shirts, weather-ready coats, and polished footwear,
+              with fast shipping and trusted service built for repeat shopping.
+            </p>
+
+            <div className="flex flex-wrap gap-3">
+              <Link
+                href="/shop"
+                className="rounded-md bg-[var(--market-accent)] px-6 py-3 text-sm font-semibold uppercase tracking-[0.08em] text-slate-900 transition hover:brightness-95"
+              >
+                Start Shopping
+              </Link>
+              <Link
+                href="/shop?category=suits"
+                className="rounded-md border border-slate-300 bg-white px-6 py-3 text-sm font-semibold uppercase tracking-[0.08em] text-[var(--ink)] transition hover:border-slate-400"
+              >
+                Top Suit Deals
+              </Link>
+            </div>
+          </div>
+
+          <div className="animate-rise-delay rounded-2xl border border-[var(--line)] bg-white p-6 shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+              Today Highlights
+            </p>
+            <div className="mt-4 space-y-3 text-sm text-[var(--ink)]">
+              <div className="rounded-lg bg-amber-50 p-3">
+                <p className="font-semibold">Save up to 22% on formal suits</p>
+                <p className="text-xs text-[var(--muted)]">Limited weekend drop</p>
+              </div>
+              <div className="rounded-lg bg-blue-50 p-3">
+                <p className="font-semibold">Free shipping over $200</p>
+                <p className="text-xs text-[var(--muted)]">Applies automatically at checkout</p>
+              </div>
+              <div className="rounded-lg bg-slate-100 p-3">
+                <p className="font-semibold">Best seller: Savile Midnight Suit</p>
+                <p className="text-xs text-[var(--muted)]">Back in all key sizes</p>
+              </div>
+            </div>
+          </div>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-7xl px-6 py-10">
+        <div className="grid gap-4 sm:grid-cols-3">
+          <div className="rounded-xl border border-[var(--line)] bg-white p-4">
+            <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">Fast Dispatch</p>
+            <p className="mt-2 text-sm text-[var(--ink)]">Most orders ship in 48 hours.</p>
+          </div>
+          <div className="rounded-xl border border-[var(--line)] bg-white p-4">
+            <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">Secure Checkout</p>
+            <p className="mt-2 text-sm text-[var(--ink)]">Card payments handled by Stripe.</p>
+          </div>
+          <div className="rounded-xl border border-[var(--line)] bg-white p-4">
+            <p className="text-xs uppercase tracking-[0.14em] text-[var(--muted)]">Easy Returns</p>
+            <p className="mt-2 text-sm text-[var(--ink)]">14-day returns on unworn items.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-7xl px-6 py-8">
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.2em] text-[var(--muted)]">Recommended</p>
+            <h2 className="mt-2 font-serif text-4xl text-[var(--ink)]">Best Selling Right Now</h2>
+          </div>
+          <Link href="/shop" className="text-sm font-semibold uppercase tracking-[0.12em] text-[var(--ink)]">
+            See full catalog
+          </Link>
+        </div>
+
+        <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {featuredProducts.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto w-full max-w-7xl px-6 pb-16">
+        <div className="rounded-2xl border border-[var(--line)] bg-white p-8 sm:p-10">
+          <p className="text-xs uppercase tracking-[0.18em] text-[var(--muted)]">Why customers return</p>
+          <h3 className="mt-3 max-w-2xl font-serif text-4xl leading-tight text-[var(--ink)]">
+            Reliable quality, clear pricing, and consistent fit.
+          </h3>
+          <p className="mt-4 max-w-3xl text-[var(--muted)]">
+            Our collection is curated for repeat wear and practical styling, with transparent materials,
+            detailed sizing, and product pages designed to help customers buy confidently.
+          </p>
+        </div>
+      </section>
+    </>
   );
 }

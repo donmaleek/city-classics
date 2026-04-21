@@ -1,0 +1,121 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum OrderStatus {
+  PENDING
+  PENDING_PAYMENT
+  PAID
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELED
+}
+
+enum PaymentMethod {
+  CARD
+  COD
+}
+
+enum ProductCategory {
+  suits
+  shirts
+  outerwear
+  footwear
+}
+
+enum InventoryMovementType {
+  CREATE
+  ADJUSTMENT
+  SALE
+  RESTOCK
+}
+
+model Product {
+  id            String          @id @default(cuid())
+  slug          String          @unique
+  name          String
+  subtitle      String
+  description   String
+  category      ProductCategory
+  color         String
+  material      String
+  fit           String
+  price         Int
+  compareAtPrice Int?
+  stock         Int             @default(0)
+  sizes         String[]
+  featured      Boolean         @default(false)
+  image         String
+  movements     InventoryMovement[]
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([category])
+  @@index([featured])
+}
+
+model Order {
+  id                    String       @id @default(cuid())
+  orderNumber           String       @unique
+  status                OrderStatus  @default(PENDING)
+  paymentMethod         PaymentMethod
+  currency              String       @default("USD")
+  subtotal              Int
+  shippingAmount        Int          @default(0)
+  taxAmount             Int          @default(0)
+  total                 Int
+  customerFirstName     String
+  customerLastName      String
+  customerEmail         String
+  customerPhone         String
+  shippingLine1         String
+  shippingLine2         String?
+  shippingCity          String
+  shippingState         String
+  shippingPostalCode    String
+  shippingCountry       String
+  stripeSessionId       String?
+  stripePaymentIntentId String?
+  items                 OrderItem[]
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+
+  @@index([createdAt(sort: Desc)])
+  @@index([status])
+}
+
+model OrderItem {
+  id          String @id @default(cuid())
+  orderId     String
+  order       Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId   String
+  productName String
+  size        String
+  quantity    Int
+  unitPrice   Int
+  lineTotal   Int
+
+  @@index([orderId])
+}
+
+model InventoryMovement {
+  id          String                @id @default(cuid())
+  productId   String
+  product     Product               @relation(fields: [productId], references: [id], onDelete: Cascade)
+  type        InventoryMovementType
+  quantityDelta Int
+  stockBefore Int
+  stockAfter  Int
+  actor       String
+  reason      String?
+  orderId     String?
+  createdAt   DateTime              @default(now())
+
+  @@index([productId, createdAt(sort: Desc)])
+  @@index([type])
+}

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#111111"/>
+      <stop offset="1" stop-color="#373737"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g)"/>
+  <rect x="120" y="180" width="560" height="320" rx="26" fill="#ffffff14"/>
+  <text x="70" y="830" font-family="Georgia" font-size="54" fill="#ffffff">Mayfair Chelsea Boots</text>
+  <text x="70" y="890" font-family="Arial" font-size="28" fill="#d8d8d8">Polished calfskin</text>
+</svg>

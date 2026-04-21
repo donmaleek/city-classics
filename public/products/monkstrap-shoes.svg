@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6e4728"/>
+      <stop offset="1" stop-color="#a67744"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="1000" fill="url(#g)"/>
+  <rect x="90" y="160" width="620" height="220" rx="110" fill="#ffffff20"/>
+  <text x="70" y="830" font-family="Georgia" font-size="54" fill="#fff8ef">Monkstrap Shoes</text>
+  <text x="70" y="890" font-family="Arial" font-size="28" fill="#efe1d2">Hand-finished leather</text>
+</svg>
