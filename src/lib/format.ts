@@ -5,3 +5,7 @@ export function formatMoney(value: number) {
     maximumFractionDigits: 0,
   }).format(value);
 }
+
+export function formatRating(rating: number) {
+  return rating.toFixed(1);
+}

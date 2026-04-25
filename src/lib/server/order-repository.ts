@@ -67,8 +67,7 @@ export async function createOrderFromCheckout(
 
     const subtotal = resolvedItems.reduce((sum, item) => sum + item.lineTotal, 0);
     const shippingAmount = subtotal >= 200 ? 0 : 18;
-    const taxAmount = Math.round(subtotal * 0.08);
-    const total = subtotal + shippingAmount + taxAmount;
+    const total = subtotal + shippingAmount;
 
     const orderNumber = `CC-${Date.now().toString().slice(-8)}`;
 
@@ -84,9 +83,7 @@ export async function createOrderFromCheckout(
         select: { stock: true },
       });
 
-      if (!currentProduct) {
-        continue;
-      }
+      if (!currentProduct) continue;
 
       saleMovements.push({
         productId: item.productId,
@@ -100,9 +97,10 @@ export async function createOrderFromCheckout(
         orderNumber,
         status: payload.paymentMethod === "CARD" ? "PENDING_PAYMENT" : "PENDING",
         paymentMethod: payload.paymentMethod === "CARD" ? "CARD" : "COD",
+        currency: "KES",
         subtotal,
         shippingAmount,
-        taxAmount,
+        taxAmount: 0,
         total,
         customerFirstName: payload.customer.firstName,
         customerLastName: payload.customer.lastName,
@@ -144,6 +142,33 @@ export async function createOrderFromCheckout(
   });
 }
 
+export async function setOrderPaystackReference(orderId: string, reference: string) {
+  return prisma.order.update({
+    where: { id: orderId },
+    data: { paystackReference: reference },
+  });
+}
+
+export async function setOrderAsPaidByReference(orderId: string, reference: string) {
+  const order = await prisma.order.update({
+    where: { id: orderId },
+    data: {
+      status: "PAID",
+      paystackReference: reference,
+    },
+    include: { items: true },
+  });
+
+  for (const item of order.items) {
+    await prisma.product.update({
+      where: { id: item.productId },
+      data: { soldCount: { increment: item.quantity } },
+    });
+  }
+
+  return order;
+}
+
 export async function setOrderAsPaidBySession(orderId: string, sessionId: string) {
   return prisma.order.update({
     where: { id: orderId },
@@ -154,35 +179,32 @@ export async function setOrderAsPaidBySession(orderId: string, sessionId: string
   });
 }
 
-export async function markOrderPaymentCaptured(input: {
-  orderId: string;
-  stripeSessionId?: string;
-  stripePaymentIntentId?: string;
-}) {
-  return prisma.order.update({
-    where: { id: input.orderId },
-    data: {
-      status: "PAID",
-      stripeSessionId: input.stripeSessionId,
-      stripePaymentIntentId: input.stripePaymentIntentId,
-    },
-  });
-}
-
-export async function setOrderStripeSession(orderId: string, sessionId: string) {
-  return prisma.order.update({
-    where: { id: orderId },
-    data: {
-      stripeSessionId: sessionId,
-    },
-  });
-}
-
 export async function listOrdersForAdmin() {
   return prisma.order.findMany({
     orderBy: { createdAt: "desc" },
     include: { items: true },
   });
+}
+
+export async function getAdminStats() {
+  const [total, pending, paid, lowStock] = await Promise.all([
+    prisma.order.aggregate({ _sum: { total: true }, _count: { id: true } }),
+    prisma.order.count({ where: { status: "PENDING" } }),
+    prisma.order.aggregate({
+      where: { status: { in: ["PAID", "PROCESSING", "SHIPPED", "DELIVERED"] } },
+      _sum: { total: true },
+      _count: { id: true },
+    }),
+    prisma.product.count({ where: { stock: { lte: 5, gt: 0 } } }),
+  ]);
+
+  return {
+    totalOrders: total._count.id,
+    totalRevenue: paid._sum.total ?? 0,
+    paidOrders: paid._count.id,
+    pendingOrders: pending,
+    lowStockProducts: lowStock,
+  };
 }
 
 export async function updateOrderStatus(orderId: string, status: OrderStatusValue) {

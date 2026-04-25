@@ -8,19 +8,16 @@ const globalForPrisma = globalThis as unknown as {
 };
 
 function getPoolConfig() {
-  const raw = process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/city_classics";
-  try {
-    const u = new URL(raw);
-    return {
-      host: u.hostname,
-      port: u.port ? parseInt(u.port, 10) : 5432,
-      user: u.username || undefined,
-      password: u.password || undefined,
-      database: u.pathname.replace(/^\//, "") || undefined,
-    };
-  } catch {
-    return { connectionString: raw };
-  }
+  const connectionString =
+    process.env.DATABASE_URL ?? "postgresql://postgres:postgres@localhost:5432/city_classics";
+  const isLocal =
+    connectionString.includes("localhost") || connectionString.includes("127.0.0.1");
+
+  return {
+    connectionString,
+    ssl: isLocal ? false : { rejectUnauthorized: false },
+    max: 10,
+  };
 }
 
 const pool = globalForPrisma.pool ?? new Pool(getPoolConfig());

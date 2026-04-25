@@ -1,7 +1,7 @@
 import "server-only";
 
 import { Prisma } from "@prisma/client";
-import { InventoryMovement, Product } from "@/lib/types";
+import { InventoryMovement, Product, ProductReview } from "@/lib/types";
 import { productSeedData } from "@/lib/catalog-data";
 import { ParsedProductInput } from "@/lib/server/product-schema";
 import { prisma } from "@/lib/server/prisma";
@@ -19,6 +19,24 @@ type ProductFilters = {
   sort?: ProductSort;
 };
 
+async function getReviewStatsMap(productIds: string[]) {
+  if (productIds.length === 0) return new Map<string, { avgRating: number; reviewCount: number }>();
+
+  const stats = await prisma.productReview.groupBy({
+    by: ["productId"],
+    where: { productId: { in: productIds } },
+    _avg: { rating: true },
+    _count: { id: true },
+  });
+
+  return new Map(
+    stats.map((s) => [
+      s.productId,
+      { avgRating: s._avg.rating ?? 0, reviewCount: s._count.id },
+    ]),
+  );
+}
+
 function mapSeedProduct(record: (typeof productSeedData)[number]): Product {
   return {
     id: `seed-${record.slug}`,
@@ -33,9 +51,12 @@ function mapSeedProduct(record: (typeof productSeedData)[number]): Product {
     price: record.price,
     compareAtPrice: record.compareAtPrice,
     stock: record.stock,
+    soldCount: 0,
     sizes: record.sizes,
     featured: record.featured,
     image: record.image,
+    avgRating: 0,
+    reviewCount: 0,
   };
 }
 
@@ -61,17 +82,18 @@ function listSeedProductsWithFilters(filters: ProductFilters = {}): Product[] {
     )
     .filter((item) => {
       if (!normalizedQuery) return true;
-
       const haystack = [item.name, item.subtitle, item.description, item.material]
         .join(" ")
         .toLowerCase();
-
       return haystack.includes(normalizedQuery);
     })
     .map(mapSeedProduct);
 }
 
-function mapProduct(record: ProductRecord): Product {
+function mapProduct(
+  record: ProductRecord,
+  reviewStats?: { avgRating: number; reviewCount: number },
+): Product {
   return {
     id: record.id,
     slug: record.slug,
@@ -85,13 +107,20 @@ function mapProduct(record: ProductRecord): Product {
     price: record.price,
     compareAtPrice: record.compareAtPrice ?? undefined,
     stock: record.stock,
+    soldCount: (record as { soldCount?: number }).soldCount ?? 0,
     sizes: record.sizes,
     featured: record.featured,
     image: record.image,
+    avgRating: reviewStats?.avgRating ?? 0,
+    reviewCount: reviewStats?.reviewCount ?? 0,
   };
 }
 
-function mapMovement(record: Awaited<ReturnType<typeof prisma.inventoryMovement.findMany>>[number] & { product: { name: string } }): InventoryMovement {
+function mapMovement(
+  record: Awaited<ReturnType<typeof prisma.inventoryMovement.findMany>>[number] & {
+    product: { name: string };
+  },
+): InventoryMovement {
   return {
     id: record.id,
     productId: record.productId,
@@ -107,22 +136,42 @@ function mapMovement(record: Awaited<ReturnType<typeof prisma.inventoryMovement.
   };
 }
 
+export function mapReview(record: {
+  id: string;
+  productId: string;
+  reviewerName: string;
+  rating: number;
+  title: string;
+  body: string;
+  verified: boolean;
+  createdAt: Date;
+}): ProductReview {
+  return {
+    id: record.id,
+    productId: record.productId,
+    reviewerName: record.reviewerName,
+    rating: record.rating,
+    title: record.title,
+    body: record.body,
+    verified: record.verified,
+    createdAt: record.createdAt.toISOString(),
+  };
+}
+
 export async function listProducts() {
   try {
     const products = await prisma.product.findMany({
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
     });
-
-    return products.map(mapProduct);
+    const statsMap = await getReviewStatsMap(products.map((p) => p.id));
+    return products.map((p) => mapProduct(p, statsMap.get(p.id)));
   } catch {
     return listSeedProductsWithFilters();
   }
 }
 
 export async function listProductsByCategory(category?: string) {
-  return listProductsWithFilters({
-    category: category as Product["category"] | undefined,
-  });
+  return listProductsWithFilters({ category: category as Product["category"] | undefined });
 }
 
 export async function listProductsWithFilters(filters: ProductFilters = {}) {
@@ -159,12 +208,9 @@ export async function listProductsWithFilters(filters: ProductFilters = {}) {
           : [{ featured: "desc" }, { createdAt: "desc" }];
 
   try {
-    const products = await prisma.product.findMany({
-      where,
-      orderBy,
-    });
-
-    return products.map(mapProduct);
+    const products = await prisma.product.findMany({ where, orderBy });
+    const statsMap = await getReviewStatsMap(products.map((p) => p.id));
+    return products.map((p) => mapProduct(p, statsMap.get(p.id)));
   } catch {
     return listSeedProductsWithFilters(filters);
   }
@@ -173,7 +219,9 @@ export async function listProductsWithFilters(filters: ProductFilters = {}) {
 export async function getProductBySlug(slug: string) {
   try {
     const product = await prisma.product.findUnique({ where: { slug } });
-    return product ? mapProduct(product) : null;
+    if (!product) return null;
+    const statsMap = await getReviewStatsMap([product.id]);
+    return mapProduct(product, statsMap.get(product.id));
   } catch {
     const fallback = productSeedData.find((item) => item.slug === slug);
     return fallback ? mapSeedProduct(fallback) : null;
@@ -183,7 +231,9 @@ export async function getProductBySlug(slug: string) {
 export async function getProductById(productId: string) {
   try {
     const product = await prisma.product.findUnique({ where: { id: productId } });
-    return product ? mapProduct(product) : null;
+    if (!product) return null;
+    const statsMap = await getReviewStatsMap([product.id]);
+    return mapProduct(product, statsMap.get(product.id));
   } catch {
     const fallback = productSeedData.find((item) => `seed-${item.slug}` === productId);
     return fallback ? mapSeedProduct(fallback) : null;
@@ -194,12 +244,24 @@ export async function getFeaturedProducts() {
   try {
     const products = await prisma.product.findMany({
       where: { featured: true },
-      orderBy: [{ createdAt: "desc" }],
+      orderBy: [{ soldCount: "desc" }, { createdAt: "desc" }],
     });
-
-    return products.map(mapProduct);
+    const statsMap = await getReviewStatsMap(products.map((p) => p.id));
+    return products.map((p) => mapProduct(p, statsMap.get(p.id)));
   } catch {
     return listSeedProductsWithFilters({ sort: "featured" }).filter((item) => item.featured);
+  }
+}
+
+export async function getProductReviews(productId: string) {
+  try {
+    const reviews = await prisma.productReview.findMany({
+      where: { productId },
+      orderBy: { createdAt: "desc" },
+    });
+    return reviews.map(mapReview);
+  } catch {
+    return [];
   }
 }
 
@@ -234,19 +296,14 @@ export async function createProduct(input: ParsedProductInput, actor = "admin") 
         actor,
         reason: "Initial product creation",
       },
-      include: {
-        product: { select: { name: true } },
-      },
+      include: { product: { select: { name: true } } },
     });
 
-    return {
-      product,
-      movement,
-    };
+    return { product, movement };
   });
 
   return {
-    product: mapProduct(result.product),
+    product: mapProduct(result.product, { avgRating: 0, reviewCount: 0 }),
     movement: mapMovement(result.movement),
   };
 }
@@ -254,10 +311,7 @@ export async function createProduct(input: ParsedProductInput, actor = "admin") 
 export async function updateProduct(productId: string, input: ParsedProductInput, actor = "admin") {
   const result = await prisma.$transaction(async (tx) => {
     const existing = await tx.product.findUnique({ where: { id: productId } });
-
-    if (!existing) {
-      throw new Error("Product not found.");
-    }
+    if (!existing) throw new Error("Product not found.");
 
     const product = await tx.product.update({
       where: { id: productId },
@@ -280,13 +334,7 @@ export async function updateProduct(productId: string, input: ParsedProductInput
     });
 
     const stockDelta = input.stock - existing.stock;
-
-    if (stockDelta === 0) {
-      return {
-        product,
-        movement: null,
-      };
-    }
+    if (stockDelta === 0) return { product, movement: null };
 
     const movement = await tx.inventoryMovement.create({
       data: {
@@ -298,19 +346,16 @@ export async function updateProduct(productId: string, input: ParsedProductInput
         actor,
         reason: "Admin stock update",
       },
-      include: {
-        product: { select: { name: true } },
-      },
+      include: { product: { select: { name: true } } },
     });
 
-    return {
-      product,
-      movement,
-    };
+    return { product, movement };
   });
 
+  const statsMap = await getReviewStatsMap([result.product.id]);
+
   return {
-    product: mapProduct(result.product),
+    product: mapProduct(result.product, statsMap.get(result.product.id)),
     movement: result.movement ? mapMovement(result.movement) : null,
   };
 }
@@ -340,13 +385,10 @@ export async function seedCatalogProducts() {
 export async function listRecentInventoryMovements(limit = 30) {
   try {
     const movements = await prisma.inventoryMovement.findMany({
-      include: {
-        product: { select: { name: true } },
-      },
+      include: { product: { select: { name: true } } },
       orderBy: { createdAt: "desc" },
       take: limit,
     });
-
     return movements.map(mapMovement);
   } catch {
     return [];

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkoutPayloadSchema } from "@/lib/server/checkout-schema";
-import { createOrderFromCheckout, setOrderStripeSession } from "@/lib/server/order-repository";
-import { createStripeCheckoutSession, isStripeConfigured } from "@/lib/server/stripe-rest";
+import { createOrderFromCheckout, setOrderPaystackReference } from "@/lib/server/order-repository";
+import { initializeTransaction, isPaystackConfigured } from "@/lib/server/paystack";
 
 export async function POST(request: Request) {
   const body = await request.json();
@@ -18,29 +18,26 @@ export async function POST(request: Request) {
     const order = await createOrderFromCheckout(parsed.data);
 
     if (parsed.data.paymentMethod === "CARD") {
-      if (!isStripeConfigured()) {
+      if (!isPaystackConfigured()) {
         return NextResponse.json(
-          {
-            error:
-              "Card payments are temporarily unavailable. Please use cash on delivery.",
-          },
+          { error: "Card payments are temporarily unavailable. Please use cash on delivery." },
           { status: 503 },
         );
       }
 
-      const session = await createStripeCheckoutSession({
+      const transaction = await initializeTransaction({
         orderId: order.orderId,
         orderNumber: order.orderNumber,
-        total: order.total,
-        customerEmail: parsed.data.customer.email,
+        amount: order.total,
+        email: parsed.data.customer.email,
       });
 
-      await setOrderStripeSession(order.orderId, session.id);
+      await setOrderPaystackReference(order.orderId, transaction.reference);
 
       return NextResponse.json({
         success: true,
         orderNumber: order.orderNumber,
-        checkoutUrl: session.url,
+        checkoutUrl: transaction.authorization_url,
       });
     }
 

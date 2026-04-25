@@ -1,6 +1,8 @@
 import { Product } from "@/lib/types";
 
-export const productSeedData: Array<Omit<Product, "id">> = [
+type SeedProduct = Omit<Product, "id" | "soldCount" | "avgRating" | "reviewCount">;
+
+export const productSeedData: Array<SeedProduct> = [
   {
     slug: "savile-midnight-suit",
     name: "Savile Midnight Suit",

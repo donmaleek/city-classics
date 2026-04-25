@@ -36,27 +36,43 @@ enum InventoryMovementType {
 }
 
 model Product {
-  id            String          @id @default(cuid())
-  slug          String          @unique
-  name          String
-  subtitle      String
-  description   String
-  category      ProductCategory
-  color         String
-  material      String
-  fit           String
-  price         Int
+  id             String          @id @default(cuid())
+  slug           String          @unique
+  name           String
+  subtitle       String
+  description    String
+  category       ProductCategory
+  color          String
+  material       String
+  fit            String
+  price          Int
   compareAtPrice Int?
-  stock         Int             @default(0)
-  sizes         String[]
-  featured      Boolean         @default(false)
-  image         String
-  movements     InventoryMovement[]
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  stock          Int             @default(0)
+  soldCount      Int             @default(0)
+  sizes          String[]
+  featured       Boolean         @default(false)
+  image          String
+  movements      InventoryMovement[]
+  reviews        ProductReview[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
 
   @@index([category])
   @@index([featured])
+}
+
+model ProductReview {
+  id           String   @id @default(cuid())
+  productId    String
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  reviewerName String
+  rating       Int
+  title        String
+  body         String
+  verified     Boolean  @default(false)
+  createdAt    DateTime @default(now())
+
+  @@index([productId, createdAt(sort: Desc)])
 }
 
 model Order {
@@ -64,7 +80,7 @@ model Order {
   orderNumber           String       @unique
   status                OrderStatus  @default(PENDING)
   paymentMethod         PaymentMethod
-  currency              String       @default("USD")
+  currency              String       @default("KES")
   subtotal              Int
   shippingAmount        Int          @default(0)
   taxAmount             Int          @default(0)
@@ -79,6 +95,7 @@ model Order {
   shippingState         String
   shippingPostalCode    String
   shippingCountry       String
+  paystackReference     String?
   stripeSessionId       String?
   stripePaymentIntentId String?
   items                 OrderItem[]

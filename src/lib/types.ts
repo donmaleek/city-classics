@@ -13,13 +13,27 @@ export type Product = {
   price: number;
   compareAtPrice?: number;
   stock: number;
+  soldCount: number;
   sizes: string[];
   featured: boolean;
   image: string;
+  avgRating: number;
+  reviewCount: number;
 };
 
-export type ProductFormValues = Omit<Product, "id"> & {
+export type ProductFormValues = Omit<Product, "id" | "avgRating" | "reviewCount" | "soldCount"> & {
   compareAtPrice?: number | null;
+};
+
+export type ProductReview = {
+  id: string;
+  productId: string;
+  reviewerName: string;
+  rating: number;
+  title: string;
+  body: string;
+  verified: boolean;
+  createdAt: string;
 };
 
 export type InventoryMovement = {

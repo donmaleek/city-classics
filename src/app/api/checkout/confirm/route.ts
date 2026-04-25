@@ -1,14 +1,14 @@
 import { NextResponse } from "next/server";
-import { getOrderById, setOrderAsPaidBySession } from "@/lib/server/order-repository";
-import { retrieveStripeCheckoutSession } from "@/lib/server/stripe-rest";
+import { getOrderById, setOrderAsPaidByReference } from "@/lib/server/order-repository";
+import { verifyTransaction } from "@/lib/server/paystack";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const sessionId = searchParams.get("session_id");
+  const reference = searchParams.get("reference");
   const orderId = searchParams.get("order_id");
 
-  if (!sessionId || !orderId) {
-    return NextResponse.json({ error: "Missing session or order identifier." }, { status: 400 });
+  if (!reference || !orderId) {
+    return NextResponse.json({ error: "Missing payment reference or order identifier." }, { status: 400 });
   }
 
   try {
@@ -17,19 +17,25 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Order not found." }, { status: 404 });
     }
 
-    const session = await retrieveStripeCheckoutSession(sessionId);
-    if (session.payment_status !== "paid") {
-      return NextResponse.json(
-        {
-          success: false,
-          orderNumber: order.orderNumber,
-          status: order.status,
-        },
-        { status: 200 },
-      );
+    if (order.status === "PAID") {
+      return NextResponse.json({
+        success: true,
+        orderNumber: order.orderNumber,
+        status: order.status,
+      });
     }
 
-    const updatedOrder = await setOrderAsPaidBySession(orderId, sessionId);
+    const transaction = await verifyTransaction(reference);
+
+    if (transaction.status !== "success") {
+      return NextResponse.json({
+        success: false,
+        orderNumber: order.orderNumber,
+        status: order.status,
+      });
+    }
+
+    const updatedOrder = await setOrderAsPaidByReference(orderId, reference);
 
     return NextResponse.json({
       success: true,
